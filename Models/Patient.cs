@@ -1,3 +1,5 @@
+using System.Text.Json.Serialization;
+
 namespace MedicalApi.Models;
 
 public class Patient
@@ -12,6 +14,12 @@ public class Patient
     public int Uchastok { get; set; }
     public bool HasInsurance { get; set; }
     public string? Email { get; set; }
+
+    // Одноразовый код для регистрации на сайте, его выдаёт регистратор при личном визите.
+    // JsonIgnore: не приходит из тела запроса и не уходит в ответах
+    [JsonIgnore] public string? RegistrationCodeHash { get; set; }
+    [JsonIgnore] public DateTime? RegistrationCodeExpiresAt { get; set; }
+    [JsonIgnore] public int RegistrationCodeAttempts { get; set; }
 
     public int GetAge()
     {

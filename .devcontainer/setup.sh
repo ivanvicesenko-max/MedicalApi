@@ -7,7 +7,7 @@ sudo apt-get update -q
 sudo apt-get install -y -q postgresql-client
 
 echo "== dotnet-ef: команды миграций"
-dotnet tool install --global dotnet-ef --version 10.0.0 || true
+dotnet tool install --global dotnet-ef --version 9.0.10 || true
 export PATH="$PATH:$HOME/.dotnet/tools"
 
 echo "== ждём PostgreSQL"

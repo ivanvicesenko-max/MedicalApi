@@ -64,10 +64,28 @@ SELECT * FROM "Patients";
 
    Swagger: `http://localhost:5036/swagger`
 
+## Вход и права
+
+Без токена закрыто всё, кроме регистрации и входа. Кто что может: [roles.md](roles.md). Решения и ответы по домашнему заданию: [docs/auth-homework.md](docs/auth-homework.md). Сценарий показа на паре: [docs/demo.md](docs/demo.md).
+
+1. `POST /api/auth/register`, потом `POST /api/auth/login`. Токен из ответа вставить в Swagger через кнопку Authorize, **без** слова Bearer.
+2. Первого главврача назначить SQL-запросом в pgAdmin, остальным роли назначает он через `PUT /api/accounts/{id}/role`:
+
+   ```sql
+   UPDATE "Accounts" SET "Role" = 'ChiefDoctor' WHERE "Login" = 'glavvrach';
+   ```
+
+3. Пациент регистрируется сам с ИИН и одноразовым кодом из регистратуры (`POST /api/patients/{id}/registration-code`).
+4. 2FA: `POST /api/auth/2fa/setup` → `GET /api/auth/2fa/qr` (сканировать в Google Authenticator) → `POST /api/auth/2fa/confirm`.
+
 ## Адреса
 
 | Ресурс | Адрес |
 | --- | --- |
+| Регистрация, вход, 2FA, смена пароля | `/api/auth/register`, `/api/auth/login`, `/api/auth/2fa/...`, `/api/auth/password` |
+| Мои данные (пациент) | `/api/me`, `/api/me/spravki`, `/api/me/appointments` |
+| Учётные записи: роли и блокировка (главврач) | `/api/accounts`, `/api/accounts/{id}/role`, `/api/accounts/{id}/blocked` |
+| Код регистрации пациента на сайте | `POST /api/patients/{id}/registration-code` |
 | Пациенты, поиск по части ФИО без учёта регистра | `/api/patients?name=` |
 | Справки пациента | `/api/patients/{id}/spravki` |
 | Записи пациента | `/api/patients/{id}/appointments` |

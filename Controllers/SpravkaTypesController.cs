@@ -1,5 +1,6 @@
 using MedicalApi.Data;
 using MedicalApi.Models;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 
@@ -16,12 +17,15 @@ public class SpravkaTypesController : ControllerBase
         _db = db;
     }
 
+    // Каталог с ценами видят все вошедшие, менять может только главврач
+    [Authorize(Roles = Roles.All)]
     [HttpGet]
     public async Task<List<SpravkaType>> GetAll()
     {
         return await _db.SpravkaTypes.OrderBy(t => t.Id).ToListAsync();
     }
 
+    [Authorize(Roles = Roles.All)]
     [HttpGet("{id}")]
     [ProducesResponseType<SpravkaType>(StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
@@ -35,6 +39,7 @@ public class SpravkaTypesController : ControllerBase
         return type;
     }
 
+    [Authorize(Roles = Roles.ChiefDoctor)]
     [HttpPost]
     [ProducesResponseType<SpravkaType>(StatusCodes.Status201Created)]
     [ProducesResponseType<string>(StatusCodes.Status400BadRequest)]
@@ -52,6 +57,7 @@ public class SpravkaTypesController : ControllerBase
         return CreatedAtAction(nameof(GetById), new { id = type.Id }, type);
     }
 
+    [Authorize(Roles = Roles.ChiefDoctor)]
     [HttpPut("{id}")]
     [ProducesResponseType<SpravkaType>(StatusCodes.Status200OK)]
     [ProducesResponseType<string>(StatusCodes.Status400BadRequest)]
@@ -77,6 +83,7 @@ public class SpravkaTypesController : ControllerBase
         return Ok(existing);
     }
 
+    [Authorize(Roles = Roles.ChiefDoctor)]
     [HttpDelete("{id}")]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
     [ProducesResponseType<string>(StatusCodes.Status400BadRequest)]

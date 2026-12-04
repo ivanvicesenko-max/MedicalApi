@@ -1,5 +1,6 @@
 using MedicalApi.Data;
 using MedicalApi.Models;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 
@@ -18,9 +19,21 @@ public class AppointmentsController : ControllerBase
 
     // GET /api/appointments?patientId=1&doctorName=Иванова&date=2026-11-10, все фильтры необязательные.
     // Записи отсортированы по времени, так удобнее смотреть расписание
+    [Authorize(Roles = Roles.All)]
     [HttpGet]
-    public async Task<List<Appointment>> GetAll(int? patientId, string? doctorName, DateOnly? date)
+    [ProducesResponseType<List<Appointment>>(StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status403Forbidden)]
+    public async Task<ActionResult<List<Appointment>>> GetAll(int? patientId, string? doctorName, DateOnly? date)
     {
+        // Пациент видит только свои записи: чужой ?patientId= это 403, без фильтра подставляем его номер
+        if (User.IsInRole(Roles.Patient))
+        {
+            if (User.GetPatientId() == null || (patientId != null && patientId != User.GetPatientId()))
+            {
+                return Forbid();
+            }
+            patientId = User.GetPatientId();
+        }
         IQueryable<Appointment> query = _db.Appointments;
         if (patientId != null)
         {
@@ -39,8 +52,10 @@ public class AppointmentsController : ControllerBase
         return await query.OrderBy(a => a.StartTime).ToListAsync();
     }
 
+    [Authorize(Roles = Roles.All)]
     [HttpGet("{id}")]
     [ProducesResponseType<Appointment>(StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status403Forbidden)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
     public async Task<ActionResult<Appointment>> GetById(int id)
     {
@@ -49,14 +64,25 @@ public class AppointmentsController : ControllerBase
         {
             return NotFound();
         }
+        if (!User.CanAccessPatient(appointment.PatientId))
+        {
+            return Forbid();
+        }
         return appointment;
     }
 
+    // Пациент записывается на приём сам, но только себя: patientId в теле тоже проверяем
+    [Authorize(Roles = Roles.All)]
     [HttpPost]
     [ProducesResponseType<Appointment>(StatusCodes.Status201Created)]
     [ProducesResponseType<string>(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(StatusCodes.Status403Forbidden)]
     public async Task<ActionResult<Appointment>> Create(Appointment appointment)
     {
+        if (!User.CanAccessPatient(appointment.PatientId))
+        {
+            return Forbid();
+        }
         string? error = await Validate(appointment, 0);
         if (error != null)
         {
@@ -69,6 +95,7 @@ public class AppointmentsController : ControllerBase
         return CreatedAtAction(nameof(GetById), new { id = appointment.Id }, appointment);
     }
 
+    [Authorize(Roles = Roles.Staff)]
     [HttpPut("{id}")]
     [ProducesResponseType<Appointment>(StatusCodes.Status200OK)]
     [ProducesResponseType<string>(StatusCodes.Status400BadRequest)]
@@ -97,6 +124,7 @@ public class AppointmentsController : ControllerBase
         return Ok(existing);
     }
 
+    [Authorize(Roles = Roles.RegistratorOrChief)]
     [HttpDelete("{id}")]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]

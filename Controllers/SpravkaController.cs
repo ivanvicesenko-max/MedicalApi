@@ -1,5 +1,6 @@
 using MedicalApi.Data;
 using MedicalApi.Models;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 
@@ -18,11 +19,22 @@ public class SpravkiController : ControllerBase
 
     // GET /api/spravki?patientId=1&spravkaTypeId=2&minPrice=200&maxPrice=500&sort=price, все параметры необязательные.
     // sort: date (по умолчанию), date_desc, price, price_desc
+    [Authorize(Roles = Roles.All)]
     [HttpGet]
     [ProducesResponseType<List<Spravka>>(StatusCodes.Status200OK)]
     [ProducesResponseType<string>(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(StatusCodes.Status403Forbidden)]
     public async Task<ActionResult<List<Spravka>>> GetAll(int? patientId, int? spravkaTypeId, decimal? minPrice, decimal? maxPrice, string? sort)
     {
+        // Пациент видит только свои справки: чужой ?patientId= это 403, без фильтра подставляем его номер
+        if (User.IsInRole(Roles.Patient))
+        {
+            if (User.GetPatientId() == null || (patientId != null && patientId != User.GetPatientId()))
+            {
+                return Forbid();
+            }
+            patientId = User.GetPatientId();
+        }
         // Пока не вызван ToListAsync, это только запрос: условия соберутся в один WHERE
         IQueryable<Spravka> query = _db.Spravki;
         if (patientId != null)
@@ -63,6 +75,7 @@ public class SpravkiController : ControllerBase
     }
 
     // GET /api/spravki/stats?from=2026-11-01&to=2026-11-30, даты необязательные
+    [Authorize(Roles = Roles.ChiefDoctor)]
     [HttpGet("stats")]
     [ProducesResponseType<SpravkaStats>(StatusCodes.Status200OK)]
     [ProducesResponseType<string>(StatusCodes.Status400BadRequest)]
@@ -105,8 +118,10 @@ public class SpravkiController : ControllerBase
         };
     }
 
+    [Authorize(Roles = Roles.All)]
     [HttpGet("{id}")]
     [ProducesResponseType<Spravka>(StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status403Forbidden)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
     public async Task<ActionResult<Spravka>> GetById(int id)
     {
@@ -115,9 +130,14 @@ public class SpravkiController : ControllerBase
         {
             return NotFound();
         }
+        if (!User.CanAccessPatient(spravka.PatientId))
+        {
+            return Forbid();
+        }
         return spravka;
     }
 
+    [Authorize(Roles = Roles.Staff)]
     [HttpPost]
     [ProducesResponseType<Spravka>(StatusCodes.Status201Created)]
     [ProducesResponseType<string>(StatusCodes.Status400BadRequest)]
@@ -140,6 +160,7 @@ public class SpravkiController : ControllerBase
         return CreatedAtAction(nameof(GetById), new { id = spravka.Id }, spravka);
     }
 
+    [Authorize(Roles = Roles.DoctorOrChief)]
     [HttpPut("{id}")]
     [ProducesResponseType<Spravka>(StatusCodes.Status200OK)]
     [ProducesResponseType<string>(StatusCodes.Status400BadRequest)]
@@ -171,6 +192,7 @@ public class SpravkiController : ControllerBase
         return Ok(existing);
     }
 
+    [Authorize(Roles = Roles.ChiefDoctor)]
     [HttpDelete("{id}")]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]

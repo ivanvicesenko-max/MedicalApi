@@ -13,9 +13,27 @@ public class MedicalDbContext : DbContext
     public DbSet<Spravka> Spravki { get; set; }
     public DbSet<SpravkaType> SpravkaTypes { get; set; }
     public DbSet<Appointment> Appointments { get; set; }
+    public DbSet<Account> Accounts { get; set; }
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
+        // Логин уникален. Сервер приводит его к нижнему регистру, поэтому Aibek и aibek тоже не пройдут
+        modelBuilder.Entity<Account>()
+            .HasIndex(a => a.Login)
+            .IsUnique();
+
+        // На одну карточку пациента одна учётная запись. NULL (сотрудники) уникальность не нарушает
+        modelBuilder.Entity<Account>()
+            .HasIndex(a => a.PatientId)
+            .IsUnique();
+
+        modelBuilder.Entity<Account>()
+            .HasOne<Patient>()
+            .WithMany()
+            .HasForeignKey(a => a.PatientId)
+            // пациента с учётной записью удалить нельзя, сначала разберитесь с учётной записью
+            .OnDelete(DeleteBehavior.Restrict);
+
         // у справки один пациент, у пациента много справок, связь через PatientId
         modelBuilder.Entity<Spravka>()
             .HasOne<Patient>()
