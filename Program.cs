@@ -59,6 +59,9 @@ builder.Services.AddOpenApi(options =>
 {
     options.AddDocumentTransformer((document, context, cancellationToken) =>
     {
+        // Без адреса сервера Swagger шлёт запросы туда же, откуда открыт. Иначе в Codespaces
+        // он подставляет http://localhost:5036, и браузер получает Failed to fetch
+        document.Servers = new List<OpenApiServer>();
         document.Components ??= new OpenApiComponents();
         document.Components.SecuritySchemes["Bearer"] = new OpenApiSecurityScheme
         {
