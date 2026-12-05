@@ -79,11 +79,13 @@ builder.Services.AddOpenApi(options =>
 
 var app = builder.Build();
 
-if (app.Environment.IsDevelopment())
-{
-    app.MapOpenApi().AllowAnonymous();
-    app.UseSwaggerUI(o => o.SwaggerEndpoint("/openapi/v1.json","v1"));
-}
+// Swagger включён всегда, в любом режиме запуска: это учебный проект, и без Swagger
+// в Codespaces открывается только пустая белая страница
+app.MapOpenApi().AllowAnonymous();
+app.UseSwaggerUI(o => o.SwaggerEndpoint("/openapi/v1.json","v1"));
+
+// Главная страница сразу ведёт в Swagger, чтобы не дописывать /swagger к адресу вручную
+app.MapGet("/", () => Results.Redirect("/swagger")).AllowAnonymous().ExcludeFromDescription();
 
 app.UseHttpsRedirection();
 
